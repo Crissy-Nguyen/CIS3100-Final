@@ -1,0 +1,21 @@
+{
+    "name": "cis3100/smart-asset-platform",
+    "description": "Multimodal Smart Asset Management Platform",
+    "type": "project",
+    "require": {
+        "php": "^8.3",
+        "ext-fileinfo": "*",
+        "ext-json": "*",
+        "ext-pdo": "*",
+        "ext-pdo_pgsql": "*",
+        "aws/aws-sdk-php": "^3.0",
+        "smalot/pdfparser": "^2.15"
+    },
+    "config": {
+        "optimize-autoloader": true,
+        "sort-packages": true,
+        "platform": {
+            "php": "8.3.37"
+        }
+    }
+}

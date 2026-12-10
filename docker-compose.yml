@@ -1,0 +1,71 @@
+services:
+  # PHP website
+  web:
+    image: smart-asset-platform:latest
+    container_name: smart-assets-web
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    environment:
+      DB_HOST: postgres-db
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-smart_assets}
+      DB_USER: ${DB_USER:-smart_assets_user}
+      DB_PASS: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      AWS_PROFILE: ${AWS_PROFILE:-smart-assets-local}
+      AWS_REGION: ${AWS_REGION:-us-east-2}
+      AWS_S3_BUCKET: ${AWS_S3_BUCKET:?Set AWS_S3_BUCKET in .env}
+      AWS_SQS_QUEUE_URL: ${AWS_SQS_QUEUE_URL:?Set AWS_SQS_QUEUE_URL in .env}
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+    volumes:
+      - asset_uploads:/var/www/html/storage/uploads
+      - "${USERPROFILE}/.aws:/home/appuser/.aws:ro"
+
+  # Background AI worker
+  worker:
+    image: smart-asset-platform:latest
+    container_name: smart-assets-worker
+    restart: unless-stopped
+    command: ["php", "worker/local_poller.php"]
+    environment:
+      DB_HOST: postgres-db
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-smart_assets}
+      DB_USER: ${DB_USER:-smart_assets_user}
+      DB_PASS: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      AWS_PROFILE: ${AWS_PROFILE:-smart-assets-local}
+      AWS_REGION: ${AWS_REGION:-us-east-2}
+      AWS_S3_BUCKET: ${AWS_S3_BUCKET:?Set AWS_S3_BUCKET in .env}
+      AWS_SQS_QUEUE_URL: ${AWS_SQS_QUEUE_URL:?Set AWS_SQS_QUEUE_URL in .env}
+    depends_on:
+      postgres-db:
+        condition: service_healthy
+    volumes:
+      - asset_uploads:/var/www/html/storage/uploads
+      - "${USERPROFILE}/.aws:/home/appuser/.aws:ro"
+
+  # PostgreSQL database with pgvector
+  postgres-db:
+    image: pgvector/pgvector:pg16
+    container_name: smart-assets-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-smart_assets}
+      POSTGRES_USER: ${DB_USER:-smart_assets_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./sql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-smart_assets_user} -d ${DB_NAME:-smart_assets}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:
+  asset_uploads:

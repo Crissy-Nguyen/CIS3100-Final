@@ -1,0 +1,32 @@
+﻿# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Composer dependencies
+/vendor/
+
+# Local uploads and storage
+/storage/
+/public/storage/
+/public/uploads/
+
+# Logs
+*.log
+/logs/
+
+# Database backups
+*.dump
+*.bak
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Private keys and certificates
+*.pem
+*.key
+*.p12
+*.pfx
